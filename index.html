@@ -1,0 +1,598 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tara Feed Coupon Search</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow column built for a phone. Search first, then add (camera or gallery), then recent list.
+   Search result is a ticket stub with a perforated line between verdict and photo. */
+:root {
+  --bg: #edf1e8;
+  --surface: #fbfcf8;
+  --fg: #17261b;
+  --muted: #566a5b;
+  --line: #d2dcc9;
+  --accent: #1e6b3c;
+  --accent-fg: #ffffff;
+  --wheat: #d39a14;
+  --ok: #14633a;
+  --ok-bg: #dcefe0;
+  --no: #a52a1e;
+  --no-bg: #f8e1dd;
+  --font-display: 'Alfa Slab One', Georgia, serif;
+  --font-body: 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a13;
+    --surface: #17251c;
+    --fg: #e6efe4;
+    --muted: #9db0a2;
+    --line: #2b3d30;
+    --accent: #5bc184;
+    --accent-fg: #08150d;
+    --wheat: #e3b341;
+    --ok: #7fd8a1;
+    --ok-bg: #163a25;
+    --no: #f08b7e;
+    --no-bg: #402019;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a13;
+  --surface: #17251c;
+  --fg: #e6efe4;
+  --muted: #9db0a2;
+  --line: #2b3d30;
+  --accent: #5bc184;
+  --accent-fg: #08150d;
+  --wheat: #e3b341;
+  --ok: #7fd8a1;
+  --ok-bg: #163a25;
+  --no: #f08b7e;
+  --no-bg: #402019;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 12px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+header.top { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.eyebrow {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+}
+.eyebrow::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--wheat);
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.1rem;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+.chip {
+  align-self: flex-start;
+  font-size: 0.78rem;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.lbl { font-size: 0.88rem; color: var(--muted); display: block; margin-bottom: 4px; }
+
+input[type="text"] {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  font: 500 1.25rem/1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--fg);
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+input[type="text"]::placeholder { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; color: var(--muted); }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type="text"]:focus-visible { border-color: var(--accent); }
+
+.btn {
+  min-height: 52px;
+  padding: 0 22px;
+  font: 700 1.05rem var(--font-body);
+  color: var(--accent-fg);
+  background: var(--accent);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn.alt {
+  color: var(--fg);
+  background: transparent;
+  border: 2px solid var(--line);
+  font-weight: 600;
+}
+.searchrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.searchrow input { flex: 1 1 200px; min-width: 0; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.photobtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.photobtns label { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center; }
+.sr-only:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.previewrow { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.previewrow[hidden] { display: none; }
+.preview { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--line); }
+.previewrow span { font-size: 0.9rem; color: var(--muted); }
+.msg { min-height: 1.5em; font-size: 0.95rem; margin: 0; }
+.msg.ok { color: var(--ok); }
+.msg.no { color: var(--no); }
+.note { font-size: 0.85rem; color: var(--muted); margin: 0; }
+
+/* Result ticket */
+#result:empty { display: none; }
+.ticket {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--tk);
+  background: var(--tk-bg);
+}
+.ticket.ok { --tk: var(--ok); --tk-bg: var(--ok-bg); }
+.ticket.no { --tk: var(--no); --tk-bg: var(--no-bg); }
+.ticket.idle { --tk: var(--muted); --tk-bg: var(--surface); }
+.tk-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.tk-icon {
+  flex: none; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--tk); color: var(--tk-bg);
+  display: grid; place-items: center;
+}
+.tk-text { min-width: 0; }
+.tk-title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--tk); }
+.tk-num { font-family: var(--font-mono); font-weight: 500; font-size: 1.1rem; overflow-wrap: anywhere; }
+.tk-sub { font-size: 0.92rem; color: var(--fg); margin: 2px 0 0; }
+.tk-body { position: relative; border-top: 2px dashed var(--tk); padding: 16px 18px 18px; }
+.tk-body::before, .tk-body::after {
+  content: ""; position: absolute; top: -13px; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--bg); border: 2px solid var(--tk);
+}
+.tk-body::before { left: -14px; }
+.tk-body::after { right: -14px; }
+.tk-photo {
+  display: block; width: 100%; max-height: 75vh; object-fit: contain;
+  border-radius: 10px; background: var(--line);
+}
+.tk-when { font-size: 0.85rem; color: var(--muted); margin: 8px 0 0; }
+
+/* Recent list */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+  padding: 10px 0; border-top: 1px solid var(--line);
+}
+.row:first-child { border-top: 0; }
+.thumb { flex: none; width: 52px; height: 52px; object-fit: cover; border-radius: 8px; background: var(--line); }
+.meta { flex: 1 1 120px; min-width: 0; }
+.meta .n { font-family: var(--font-mono); font-weight: 500; overflow-wrap: anywhere; }
+.meta .d { font-size: 0.8rem; color: var(--muted); }
+.acts { display: flex; gap: 6px; }
+.sm {
+  min-height: 40px; padding: 0 12px; font: 600 0.9rem var(--font-body);
+  color: var(--fg); background: transparent; border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer;
+}
+.sm.danger { color: var(--no); border-color: var(--no); }
+.empty { color: var(--muted); margin: 0; font-size: 0.95rem; }
+.empty[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ticket { animation: rise 0.18s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Tara Cattle Feed · Coupon Draw</div>
+    <h1>Coupon Check</h1>
+    <span class="chip" id="status">Getting ready…</span>
+  </header>
+
+  <section class="panel" aria-labelledby="h-search">
+    <h2 id="h-search">Search a coupon number</h2>
+    <form id="searchForm" class="searchrow" autocomplete="off">
+      <input type="text" id="q" placeholder="Enter coupon number" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Coupon number">
+      <button type="submit" class="btn" id="searchBtn">Search</button>
+    </form>
+  </section>
+
+  <div id="result" aria-live="polite"></div>
+
+  <section class="panel" aria-labelledby="h-add">
+    <h2 id="h-add">Add a new coupon</h2>
+    <form id="addForm" autocomplete="off" style="display:flex;flex-direction:column;gap:12px">
+      <div>
+        <label class="lbl" for="num">Coupon number</label>
+        <input type="text" id="num" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="e.g. 004512">
+      </div>
+      <div>
+        <span class="lbl">Coupon photo</span>
+        <div class="photobtns">
+          <input type="file" id="photoCam" class="sr-only" accept="image/*" capture="environment">
+          <label for="photoCam" class="btn">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span id="camLbl">Take photo</span>
+          </label>
+        </div>
+        <div class="previewrow" id="previewRow" hidden>
+          <img id="preview" class="preview" alt="Selected coupon photo">
+          <span>Photo ready to save</span>
+        </div>
+      </div>
+      <button type="submit" class="btn" id="saveBtn">Save coupon</button>
+      <p class="msg" id="saveMsg" role="status"></p>
+      <p class="note" id="localNote" hidden>Saving in this browser only. Other phones or computers will not see these coupons.</p>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="h-list">
+    <h2 id="h-list">Recently added</h2>
+    <p class="note" id="listNote"></p>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="emptyMsg" hidden>No coupons yet. Add a number and a photo above to save the first one.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_KEY = 'tara-coupons-v1';
+  var CHECK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  var db = null, assets = null, mode = 'init';
+  var local = {};
+  var current = null;
+  var previewUrl = null;
+  var chosen = null;
+
+  function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function withTimeout(p, ms) { return Promise.race([p, delay(ms).then(function () { return null; })]); }
+  function retry(fn) {
+    return fn().catch(function (e) {
+      if (e && (e.code === 'unavailable' || e.code === 'store_unavailable')) {
+        return delay(600 + Math.random() * 600).then(fn);
+      }
+      throw e;
+    });
+  }
+
+  function norm(s) {
+    return String(s || '').replace(/\s+/g, '').toUpperCase();
+  }
+  function docId(n) {
+    var out = '';
+    for (var i = 0; i < n.length; i++) {
+      var ch = n.charAt(i);
+      if (/[A-Z0-9_~:@+-]/.test(ch)) out += ch;
+      else out += '.' + n.charCodeAt(i).toString(16) + '.';
+    }
+    return out;
+  }
+  function fmtDate(ms) {
+    if (!ms) return '';
+    try {
+      return new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- local fallback storage ---------- */
+  function loadLocal() {
+    try { local = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { local = {}; }
+  }
+  function persistLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(local)); return true; } catch (e) { return false; }
+  }
+  function localRows() {
+    return Object.keys(local).map(function (id) {
+      var r = local[id];
+      return { id: id, number: r.number, src: r.photo, addedAt: r.addedAt };
+    }).sort(function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0); }).slice(0, 30);
+  }
+
+  /* ---------- init ---------- */
+  var ready = (function () {
+    return (async function () {
+      try {
+        if (window.claude && window.claude.use) {
+          var got = await Promise.all([
+            withTimeout(window.claude.use('db'), 6000),
+            withTimeout(window.claude.use('assets'), 6000)
+          ]);
+          db = got[0]; assets = got[1];
+        }
+      } catch (e) { db = null; assets = null; }
+      mode = (db && assets) ? 'cloud' : 'local';
+      $('status').textContent = mode === 'cloud' ? 'Saved in the cloud, available on every device' : 'Saved in this browser only';
+      $('localNote').hidden = mode === 'cloud';
+      if (mode === 'cloud') startRecent();
+      else { loadLocal(); renderRecent(localRows()); }
+    })();
+  })();
+
+  function startRecent() {
+    var timer = setTimeout(function () { $('listNote').textContent = 'Data is not reachable right now. Check your internet.'; }, 10000);
+    db.collection('coupons').orderBy('addedAt', 'desc').limit(30).onSnapshot(function (snap) {
+      if (!snap.metadata.fromCache) { clearTimeout(timer); $('listNote').textContent = ''; }
+      renderRecent(snap.docs.map(function (d) {
+        var v = d.data() || {};
+        return { id: d.id, number: String(v.number || d.id), photo: v.photo, src: v.photo ? '/_blob/' + v.photo : null, addedAt: v.addedAt };
+      }));
+    }, function () {
+      clearTimeout(timer);
+      $('listNote').textContent = 'Could not load the list.';
+    });
+  }
+
+  /* ---------- recent list ---------- */
+  function renderRecent(rows) {
+    var ul = $('list');
+    ul.textContent = '';
+    $('emptyMsg').hidden = rows.length > 0;
+    rows.forEach(function (r) { ul.appendChild(rowEl(r)); });
+  }
+  function rowEl(r) {
+    var li = document.createElement('li'); li.className = 'row';
+    var img = document.createElement('img'); img.className = 'thumb'; img.alt = ''; img.loading = 'lazy';
+    if (r.src) img.src = r.src;
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var n = document.createElement('div'); n.className = 'n'; n.textContent = r.number;
+    var d = document.createElement('div'); d.className = 'd'; d.textContent = fmtDate(r.addedAt);
+    meta.appendChild(n); meta.appendChild(d);
+    var acts = document.createElement('div'); acts.className = 'acts';
+    var view = document.createElement('button'); view.type = 'button'; view.className = 'sm'; view.textContent = 'View';
+    view.addEventListener('click', function () {
+      $('q').value = r.number; doSearch();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'sm'; del.textContent = 'Delete';
+    var armed = false, t = null;
+    del.addEventListener('click', function () {
+      if (!armed) {
+        armed = true; del.textContent = 'Sure? Delete'; del.classList.add('danger');
+        t = setTimeout(function () { armed = false; del.textContent = 'Delete'; del.classList.remove('danger'); }, 4000);
+        return;
+      }
+      clearTimeout(t); removeCoupon(r);
+    });
+    acts.appendChild(view); acts.appendChild(del);
+    li.appendChild(img); li.appendChild(meta); li.appendChild(acts);
+    return li;
+  }
+  async function removeCoupon(r) {
+    try {
+      if (mode === 'cloud') {
+        await retry(function () { return db.doc('coupons/' + r.id).delete(); });
+        if (r.photo) assets.delete(r.photo).catch(function () {});
+      } else {
+        delete local[r.id]; persistLocal(); renderRecent(localRows());
+      }
+      if (current === r.id) { current = null; $('result').textContent = ''; }
+    } catch (e) {
+      $('listNote').textContent = 'Could not delete. Please try again.';
+    }
+  }
+
+  /* ---------- search ---------- */
+  async function find(n) {
+    var id = docId(n);
+    if (mode === 'cloud') {
+      var s = await retry(function () { return db.doc('coupons/' + id).get(); });
+      if (!s.exists) return null;
+      var d = s.data() || {};
+      return { id: id, number: String(d.number || n), src: d.photo ? '/_blob/' + d.photo : null, addedAt: d.addedAt };
+    }
+    var r = local[id];
+    return r ? { id: id, number: r.number, src: r.photo, addedAt: r.addedAt } : null;
+  }
+
+  function ticket(kind, title, numText, sub) {
+    var t = document.createElement('section'); t.className = 'ticket ' + kind;
+    var head = document.createElement('div'); head.className = 'tk-head';
+    if (kind !== 'idle') {
+      var ic = document.createElement('div'); ic.className = 'tk-icon';
+      ic.innerHTML = kind === 'ok' ? CHECK : CROSS;
+      head.appendChild(ic);
+    }
+    var tx = document.createElement('div'); tx.className = 'tk-text';
+    var ti = document.createElement('div'); ti.className = 'tk-title'; ti.textContent = title;
+    tx.appendChild(ti);
+    if (numText) { var nn = document.createElement('div'); nn.className = 'tk-num'; nn.textContent = numText; tx.appendChild(nn); }
+    if (sub) { var sp = document.createElement('p'); sp.className = 'tk-sub'; sp.textContent = sub; tx.appendChild(sp); }
+    head.appendChild(tx); t.appendChild(head);
+    return t;
+  }
+
+  async function doSearch() {
+    await ready;
+    var res = $('result');
+    var n = norm($('q').value);
+    if (!n) {
+      res.textContent = '';
+      res.appendChild(ticket('idle', 'Enter a coupon number first', '', ''));
+      current = null;
+      return;
+    }
+    $('searchBtn').disabled = true;
+    try {
+      var hit = n.length <= 40 ? await find(n) : null;
+      res.textContent = '';
+      if (!hit) {
+        current = null;
+        res.appendChild(ticket('no', 'Coupon not found', n, 'This number is not among the saved coupons. Check the number and try again.'));
+      } else {
+        current = hit.id;
+        var t = ticket('ok', 'Coupon found', hit.number, '');
+        var body = document.createElement('div'); body.className = 'tk-body';
+        if (hit.src) {
+          var im = document.createElement('img'); im.className = 'tk-photo'; im.alt = 'Photo of coupon ' + hit.number;
+          im.addEventListener('error', function () {
+            var p = document.createElement('p'); p.className = 'tk-sub'; p.textContent = 'The photo could not be opened.';
+            im.replaceWith(p);
+          });
+          im.src = hit.src; body.appendChild(im);
+        } else {
+          var np = document.createElement('p'); np.className = 'tk-sub'; np.textContent = 'This coupon has no photo.'; body.appendChild(np);
+        }
+        var w = fmtDate(hit.addedAt);
+        if (w) { var wp = document.createElement('p'); wp.className = 'tk-when'; wp.textContent = 'Added: ' + w; body.appendChild(wp); }
+        t.appendChild(body); res.appendChild(t);
+      }
+    } catch (e) {
+      res.textContent = '';
+      res.appendChild(ticket('idle', 'Search failed', '', 'Check your internet and try again.'));
+    } finally {
+      $('searchBtn').disabled = false;
+    }
+  }
+
+  /* ---------- add ---------- */
+  function compress(file, max, q) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * s));
+        c.height = Math.max(1, Math.round(img.naturalHeight * s));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) resolve(b); else reject({ code: 'bad_image' }); }, 'image/jpeg', q);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject({ code: 'bad_image' }); };
+      img.src = url;
+    });
+  }
+  function toDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result)); };
+      fr.onerror = function () { reject({ code: 'bad_image' }); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function say(text, kind) {
+    var m = $('saveMsg'); m.textContent = text; m.className = 'msg ' + (kind || '');
+  }
+  function errText(e) {
+    var c = e && e.code;
+    if (c === 'bad_image') return 'Could not read the photo. Try another one.';
+    if (c === 'quota_exceeded' || c === 'quota_or_state' || c === 'local_full' || c === 'too_large') return 'Storage is full. Nothing was saved.';
+    if (c === 'invalid_argument' || c === 'not_granted') return 'This page is not allowed to save.';
+    return 'Could not save. Please try again.';
+  }
+
+  async function doSave() {
+    await ready;
+    var n = norm($('num').value);
+    var file = chosen;
+    if (!n || !file) { say('Both a coupon number and a photo are needed.', 'no'); return; }
+    if (n.length > 40) { say('That number is too long.', 'no'); return; }
+    var btn = $('saveBtn');
+    btn.disabled = true; btn.textContent = 'Saving…'; say('', '');
+    try {
+      var id = docId(n), replaced = false;
+      if (mode === 'cloud') {
+        var blob = await compress(file, 1400, 0.82);
+        var prev = await retry(function () { return db.doc('coupons/' + id).get(); });
+        var up = await retry(function () { return assets.upload(blob, { type: 'image/jpeg' }); });
+        await retry(function () { return db.doc('coupons/' + id).set({ number: n, photo: up.id, addedAt: Date.now() }); });
+        replaced = prev.exists;
+        var old = prev.exists && prev.data() ? prev.data().photo : null;
+        if (old) assets.delete(old).catch(function () {});
+      } else {
+        var small = await compress(file, 900, 0.7);
+        var url = await toDataUrl(small);
+        var before = local[id];
+        replaced = !!before;
+        local[id] = { number: n, photo: url, addedAt: Date.now() };
+        if (!persistLocal()) {
+          if (before) local[id] = before; else delete local[id];
+          throw { code: 'local_full' };
+        }
+        renderRecent(localRows());
+      }
+      say(replaced ? 'That number was already saved. Photo replaced.' : 'Coupon ' + n + ' saved.', 'ok');
+      $('num').value = '';
+      resetPhoto();
+      $('num').focus();
+    } catch (e) {
+      say(errText(e), 'no');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Save coupon';
+    }
+  }
+
+  function resetPhoto() {
+    chosen = null;
+    $('photoCam').value = '';
+    var p = $('preview');
+    p.removeAttribute('src');
+    $('previewRow').hidden = true;
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+    $('camLbl').textContent = 'Take photo';
+  }
+  function onPhoto(input) {
+    var f = input.files[0];
+    if (!f) return;
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+    chosen = f;
+    previewUrl = URL.createObjectURL(f);
+    $('preview').src = previewUrl;
+    $('previewRow').hidden = false;
+    $('camLbl').textContent = 'Retake photo';
+  }
+  $('photoCam').addEventListener('change', function () { onPhoto($('photoCam')); });
+
+  $('searchForm').addEventListener('submit', function (e) { e.preventDefault(); doSearch(); });
+  $('addForm').addEventListener('submit', function (e) { e.preventDefault(); doSave(); });
+})();
+</script>
+
+</body></html>
