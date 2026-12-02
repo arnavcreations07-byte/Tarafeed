@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupon Checker</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f4f6fb;color:#1f2937}
+header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;text-align:center;padding:26px 16px}
+header h1{margin:0 0 6px}header p{margin:0;opacity:.9}
+main{max-width:900px;margin:22px auto;padding:0 16px;display:grid;gap:18px;grid-template-columns:1fr 1fr}
+.card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.wide{grid-column:1/-1}
+h2{margin:0 0 12px;font-size:1.1rem}
+form{display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;font-size:.85rem;gap:4px;color:#4b5563}
+input{padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:1rem}
+button{background:#4f46e5;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:.95rem;cursor:pointer}
+button:hover{background:#4338ca}
+.green{background:#059669;margin-top:10px}.gray{background:#6b7280}
+.result{margin-top:12px;padding:10px 12px;border-radius:8px;font-weight:600}
+.ok{background:#d1fae5;color:#065f46}.bad{background:#fee2e2;color:#991b1b}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.scroll{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:left;white-space:nowrap}
+th{background:#f9fafb}
+details summary{cursor:pointer;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+small{color:#6b7280}
+@media(max-width:700px){main,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🎟️ Coupon Checker</h1><p>Coupon check karo, naya coupon add karo, sab Excel me save</p></header>
+<div id="saveStatus" class="result" hidden style="max-width:900px;margin:14px auto 0"></div>
+<main>
+  <section class="card">
+    <h2>Check coupon</h2>
+    <form id="checkForm">
+      <input id="checkCode" placeholder="Coupon code likho" autocomplete="off" required>
+      <button>Check</button>
+    </form>
+    <div id="checkResult" class="result" hidden></div>
+    <button id="useBtn" class="green" hidden>Mark as used</button>
+  </section>
+
+  <section class="card">
+    <h2>Add coupon</h2>
+    <form id="addForm">
+      <label>Coupon code <input id="addCode" placeholder="e.g. SAVE20" required></label>
+      <label>Discount <input id="addDiscount" placeholder="e.g. 20% ya ₹100" required></label>
+      <label>Expiry date <input id="addExpiry" type="date" required></label>
+      <button>Add coupon</button>
+    </form>
+    <div id="addResult" class="result" hidden></div>
+  </section>
+
+  <section class="card wide">
+    <div class="row">
+      <h2 style="margin:0">All coupons</h2>
+      <div class="btns">
+        <button id="dlBtn">⬇ Download Excel</button>
+        <button id="upBtn" class="gray">⬆ Upload Excel</button>
+        <input type="file" id="upFile" accept=".xlsx,.xls" hidden>
+      </div>
+    </div>
+    <div class="scroll"><table id="table"></table></div>
+  </section>
+
+  <section class="card wide">
+    <details open>
+      <summary>⚙️ GitHub setup (sirf ek baar) — iske baad coupon add karte hi Excel GitHub par save hogi</summary>
+      <small>Pehle GitHub par ek repo banao. Token: GitHub → Settings → Developer settings → Fine-grained tokens → us repo ko select karo → "Contents: Read and write". Token sirf aapke browser me rehta hai.</small>
+      <div class="grid2">
+        <label>GitHub username <input id="ghOwner"></label>
+        <label>Repo name <input id="ghRepo"></label>
+        <label>Branch <input id="ghBranch" value="main"></label>
+        <label>Token <input id="ghToken" type="password"></label>
+      </div>
+      <div class="btns" style="margin-top:10px"><button id="ghBtn">Save settings &amp; sync now</button></div>
+      <div id="ghResult" class="result" hidden></div>
+    </details>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const HEADERS = ["Coupon Code","Discount","Expiry Date","Status","Added On","Times Checked","Last Checked"];
+const KEY = "coupons_v1";
+let data = [];   // array of objects keyed by HEADERS
+
+const now = () => new Date().toLocaleString("sv-SE").slice(0,16);
+const today = () => new Date().toISOString().slice(0,10);
+function show(el,msg,good){el.hidden=false;el.textContent=msg;el.className="result "+(good?"ok":"bad");}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();pushToGitHub();}
+
+function render(){
+  const t=$("table");t.innerHTML="";
+  const h=t.insertRow();HEADERS.forEach(x=>{const th=document.createElement("th");th.textContent=x;h.appendChild(th);});
+  data.forEach(r=>{const tr=t.insertRow();HEADERS.forEach(k=>tr.insertCell().textContent=r[k]??"");});
+}
+const find = code => data.find(r=>String(r["Coupon Code"]).trim().toUpperCase()===code);
+
+function toWorkbook(){
+  const ws=XLSX.utils.json_to_sheet(data,{header:HEADERS});
+  ws["!cols"]=[22,14,14,12,20,14,20].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Coupons");return wb;
+}
+function fromSheet(buf){
+  const wb=XLSX.read(buf,{type:"array",cellDates:false});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+  return rows.map(r=>{const o={};HEADERS.forEach(k=>o[k]=r[k]??"");return o;}).filter(r=>r["Coupon Code"]);
+}
+
+let current="";
+$("checkForm").onsubmit=e=>{
+  e.preventDefault();
+  const code=$("checkCode").value.trim().toUpperCase();
+  const r=find(code);current="";$("useBtn").hidden=true;
+  if(!r) return show($("checkResult"),"Coupon nahi mila.",false);
+  r["Times Checked"]=(Number(r["Times Checked"])||0)+1;r["Last Checked"]=now();
+  const expired=r["Expiry Date"]&&String(r["Expiry Date"]).slice(0,10)<today();
+  if(expired) r["Status"]="Expired";
+  save();
+  if(expired) return show($("checkResult"),"Ye coupon expire ho gaya hai.",false);
+  if(r["Status"]==="Used") return show($("checkResult"),"Ye coupon pehle hi use ho chuka hai.",false);
+  show($("checkResult"),`Coupon valid hai! Discount: ${r["Discount"]} (expiry ${r["Expiry Date"]})`,true);
+  current=code;$("useBtn").hidden=false;
+};
+$("useBtn").onclick=()=>{const r=find(current);if(r){r["Status"]="Used";save();show($("checkResult"),"Coupon used mark ho gaya.",true);}$("useBtn").hidden=true;};
+
+$("addForm").onsubmit=e=>{
+  e.preventDefault();
+  const code=$("addCode").value.trim().toUpperCase();
+  if(!/^[A-Z0-9_-]{1,40}$/.test(code)) return show($("addResult"),"Code me sirf letters, numbers, - aur _ chalenge.",false);
+  if(find(code)) return show($("addResult"),"Ye coupon code pehle se hai.",false);
+  data.push({"Coupon Code":code,"Discount":$("addDiscount").value.trim(),"Expiry Date":$("addExpiry").value,"Status":"Active","Added On":now(),"Times Checked":0,"Last Checked":""});
+  save();$("addForm").reset();show($("addResult"),`Coupon ${code} add ho gaya.`,true);
+};
+
+$("dlBtn").onclick=()=>XLSX.writeFile(toWorkbook(),"Copun.xlsx");
+$("upBtn").onclick=()=>$("upFile").click();
+$("upFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  data=fromSheet(await f.arrayBuffer());save();e.target.value="";
+};
+
+// ---- GitHub auto-save ----
+const GH_IDS=["ghOwner","ghRepo","ghBranch","ghToken"];
+GH_IDS.forEach(id=>{const v=localStorage.getItem(id);if(v)$(id).value=v;$(id).addEventListener("input",()=>localStorage.setItem(id,$(id).value.trim()));});
+const ghCfg=()=>{const o=$("ghOwner").value.trim(),r=$("ghRepo").value.trim(),b=$("ghBranch").value.trim()||"main",t=$("ghToken").value.trim();return(o&&r&&t)?{o,r,b,t}:null;};
+const ghUrl=c=>`https://api.github.com/repos/${c.o}/${c.r}/contents/Copun.xlsx`;
+const ghHead=c=>({Authorization:`Bearer ${c.t}`,Accept:"application/vnd.github+json"});
+let pushing=false,again=false;
+async function pushToGitHub(){
+  const c=ghCfg();
+  if(!c){show($("saveStatus"),"⚠️ Abhi sirf browser me save hua. Excel GitHub par save karne ke liye neeche GitHub setup bharo.",false);return;}
+  if(pushing){again=true;return;}
+  pushing=true;show($("saveStatus"),"⏳ Excel GitHub par save ho rahi hai...",true);
+  try{
+    do{
+      again=false;
+      let sha;const g=await fetch(`${ghUrl(c)}?ref=${encodeURIComponent(c.b)}`,{headers:ghHead(c),cache:"no-store"});
+      if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error("GitHub error "+g.status+" (token/repo check karo)");
+      const content=XLSX.write(toWorkbook(),{type:"base64",bookType:"xlsx"});
+      const p=await fetch(ghUrl(c),{method:"PUT",headers:ghHead(c),body:JSON.stringify({message:"Update coupons "+now(),content,branch:c.b,sha})});
+      if(!p.ok)throw new Error((await p.json()).message||p.status);
+    }while(again);
+    show($("saveStatus"),"✅ Coupon Excel file me save ho gaya aur GitHub par upload ho gaya ("+now()+")",true);
+  }catch(err){show($("saveStatus"),"❌ GitHub save nahi hua: "+err.message+" — data browser me safe hai.",false);}
+  finally{pushing=false;}
+}
+$("ghBtn").onclick=async()=>{
+  GH_IDS.forEach(id=>localStorage.setItem(id,$(id).value.trim()));
+  const c=ghCfg();if(!c)return show($("ghResult"),"Username, repo aur token bharo.",false);
+  await loadFromGitHub();await pushToGitHub();show($("ghResult"),"Settings save ho gayi.",true);
+};
+async function loadFromGitHub(){
+  const c=ghCfg();if(!c)return false;
+  try{
+    const g=await fetch(`${ghUrl(c)}?ref=${encodeURIComponent(c.b)}`,{headers:{...ghHead(c),Accept:"application/vnd.github.raw+json"},cache:"no-store"});
+    if(!g.ok)return false;
+    data=fromSheet(await g.arrayBuffer());localStorage.setItem(KEY,JSON.stringify(data));render();return true;
+  }catch(e){return false;}
+}
+// startup: GitHub file first, then browser copy, then Copun.xlsx beside the page
+(async()=>{
+  if(await loadFromGitHub())return;
+  const s=localStorage.getItem(KEY);
+  if(s)data=JSON.parse(s);
+  else{try{const r=await fetch("Copun.xlsx");if(r.ok)data=fromSheet(await r.arrayBuffer());}catch(e){}}
+  render();
+})();
+</script>
+</body>
+</html>
